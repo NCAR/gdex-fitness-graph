@@ -570,6 +570,7 @@ export function init(root = document) {
     const parts = [h("h2", {}, node.title)];
     const status = STATUS_TEXT[node.status];
     if (status) parts.push(h("p", { class: `badge badge-${node.status}` }, (node.status === "attached" ? "✓ " : "◌ ") + status));
+    if (node.node_type !== "none") parts.push(h("p", {}, h("span", { class: "tag" }, "Type: " + node.node_type_label)));
     parts.push(h("p", { class: "lead" }, node.summary));
 
     if (node.attachment) {

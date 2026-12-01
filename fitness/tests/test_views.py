@@ -176,6 +176,43 @@ class ConflictTests(ViewCase):
         self.assertIn(edge["id"], [e["id"] for e in self.doc()["edges"]])
 
 
+class NodeTypeWorkflowTests(ViewCase):
+    def test_nodes_default_to_none(self):
+        self.assertTrue(all(n["node_type"] == "none" for n in self.doc()["fitness_nodes"]))
+        self.post("node_create", data=self.node_form())
+        self.assertEqual(self.node("new-node")["node_type"], "none")
+
+    def test_crud_and_immutable_key(self):
+        self.post("ntype_create", data=dict(key="limitation", label="Limitation", description="d"))
+        self.assertIn("limitation", [t["key"] for t in self.doc()["node_types"]])
+        self.post("ntype_edit", "limitation", data=dict(key="hacked", label="Limit!", description="x"))
+        types = {t["key"]: t for t in self.doc()["node_types"]}
+        self.assertNotIn("hacked", types)
+        self.assertEqual(types["limitation"]["label"], "Limit!")
+        self.assertEqual(self.post("ntype_delete", "limitation").status_code, 302)
+        self.assertEqual(self.doc()["node_types"], [])
+
+    def test_reserved_duplicate_and_bad_keys_rejected(self):
+        self.assertContains(self.post("ntype_create", data=dict(key="none", label="x", description="")), "reserved")
+        self.post("ntype_create", data=dict(key="process", label="Process", description=""))
+        self.assertContains(self.post("ntype_create", data=dict(key="process", label="x", description="")), "already exists")
+        self.assertContains(self.post("ntype_create", data=dict(key="Bad Key", label="x", description="")), "lowercase")
+
+    def test_assign_type_and_block_delete_while_used(self):
+        self.post("ntype_create", data=dict(key="process", label="Process", description=""))
+        self.post("node_create", data=self.node_form(node_type="process"))
+        self.assertEqual(self.node("new-node")["node_type"], "process")
+        self.assertContains(self.post("ntype_delete", "process", follow=True), "Cannot delete")
+        self.assertIn("process", [t["key"] for t in self.doc()["node_types"]])
+        self.assertContains(self.client.get(reverse("node_list")), "Process")
+        self.assertContains(self.client.get(reverse("ntype_list")), "Process")
+
+    def test_unknown_type_rejected(self):
+        resp = self.post("node_create", data=self.node_form(node_type="ghost"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(self.doc()["fitness_nodes"]), 9)
+
+
 class RelationshipTypeWorkflowTests(ViewCase):
     def test_crud_and_immutable_key(self):
         self.post("rtype_create", data=dict(key="supports", label="supports", description="d"))

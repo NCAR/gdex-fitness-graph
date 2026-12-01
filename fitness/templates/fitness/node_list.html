@@ -21,11 +21,12 @@
 {% if dataset %}<p class="hint">Showing attachment status for <strong>{{ dataset.title }}</strong>. “Connected” only means a node shares a relationship with an attached node; it is not attached.</p>{% endif %}
 {% if rows %}
 <table class="data">
-  <thead><tr><th>Title</th><th>Summary</th><th>Tags</th><th>Relationships</th>{% if dataset %}<th>For this dataset</th>{% endif %}</tr></thead>
+  <thead><tr><th>Title</th><th>Type</th><th>Summary</th><th>Tags</th><th>Relationships</th>{% if dataset %}<th>For this dataset</th>{% endif %}</tr></thead>
   <tbody>
   {% for r in rows %}
   <tr class="row-{{ r.status }}">
     <td><a href="{% url 'node_detail' r.node.id %}">{{ r.node.title }}</a><br><code>{{ r.node.slug }}</code></td>
+    <td>{{ r.type_label }}</td>
     <td>{{ r.node.summary }}</td>
     <td>{% for t in r.node.tags %}<span class="tag">{{ t }}</span> {% endfor %}</td>
     <td>{{ r.edge_count }}</td>

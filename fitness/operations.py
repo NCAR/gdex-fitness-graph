@@ -9,6 +9,8 @@ import uuid
 
 from django.utils.text import slugify
 
+from .schema import DEFAULT_NODE_TYPE
+
 
 class DomainError(Exception):
     def __init__(self, message, field=None):
@@ -54,15 +56,22 @@ def create_node(doc, data):
             slug, n = f"{base}-{n}", n + 1
     elif _unique_slug(doc, slug):
         raise DomainError(f"The slug '{slug}' is already used by another node.", "slug")
+    _check_node_type(doc, data.get("node_type"))
     node = {"id": _new_id(), **_node_fields(data, slug)}
     doc["fitness_nodes"].append(node)
     return node["id"]
+
+
+def _check_node_type(doc, key):
+    if key and key != DEFAULT_NODE_TYPE:
+        _find(doc, "node_types", "key", key, "node type")
 
 
 def _node_fields(data, slug):
     return {
         "slug": slug,
         "title": data["title"],
+        "node_type": data.get("node_type") or DEFAULT_NODE_TYPE,
         "summary": data["summary"],
         "guidance": data["guidance"],
         "considerations": data["considerations"],
@@ -76,6 +85,7 @@ def update_node(doc, node_id, data):
     slug = data.get("slug") or node["slug"]
     if _unique_slug(doc, slug, exclude_id=node_id):
         raise DomainError(f"The slug '{slug}' is already used by another node.", "slug")
+    _check_node_type(doc, data.get("node_type"))
     node.update(_node_fields(data, slug))
 
 
@@ -100,6 +110,41 @@ def delete_node(doc, node_id):
     if blockers:
         raise DomainError(f"Cannot delete '{node['title']}'. " + " ".join(blockers))
     doc["fitness_nodes"].remove(node)
+
+
+# -- node types -------------------------------------------------------------
+
+
+def create_ntype(doc, data):
+    key = data["key"]
+    if key == DEFAULT_NODE_TYPE:
+        raise DomainError(f"The key '{key}' is reserved for the built-in default type.", "key")
+    if any(t["key"] == key for t in doc["node_types"]):
+        raise DomainError(f"The key '{key}' already exists.", "key")
+    doc["node_types"].append(
+        {"key": key, "label": data["label"], "description": data["description"]}
+    )
+
+
+def update_ntype(doc, key, data):
+    ntype = _find(doc, "node_types", "key", key, "node type")
+    ntype["label"] = data["label"]
+    ntype["description"] = data["description"]
+
+
+def ntype_blockers(doc, key):
+    n = sum(1 for node in doc["fitness_nodes"] if node["node_type"] == key)
+    if n:
+        return [f"It is used by {_plural(n, 'fitness node')}. Change or delete those nodes first."]
+    return []
+
+
+def delete_ntype(doc, key):
+    ntype = _find(doc, "node_types", "key", key, "node type")
+    blockers = ntype_blockers(doc, key)
+    if blockers:
+        raise DomainError(f"Cannot delete '{ntype['label']}'. " + " ".join(blockers))
+    doc["node_types"].remove(ntype)
 
 
 # -- relationship types -----------------------------------------------------

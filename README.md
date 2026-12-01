@@ -42,6 +42,7 @@ A user's graph must be created from the landing page; visiting an unknown `/u/<n
 ## Concepts
 
 - **Fitness node**: reusable guidance text (e.g. "Reanalysis", "Data assimilation", "Spatial resolution"). Categories, processes and limitations are all just nodes.
+- **Node type**: an optional label on a node (e.g. *category*, *process*, *limitation*), defined under **Node types**. Every node has one; the built-in default is `none`, which is reserved and not stored. A type is a label only: it never implies applicability. Types in use cannot be deleted.
 - **Relationship type + edge**: a *descriptive* link between two nodes (e.g. Reanalysis → *uses process* → Data assimilation). Cycles and self-loops are allowed.
 - **Dataset**: a dataset (e.g. a GDEX ID such as `d633000`).
 - **Attachment**: a curator's *explicit* decision that a node applies to a dataset, optionally with a scope ("precipitation variables", "before 1979"), a dataset-specific explanation and evidence URLs.
@@ -58,10 +59,11 @@ In the example data, ERA5 has three explicit attachments (one with a time-specif
 {
   "schema_version": 1,
   "fitness_nodes": [
-    { "id": "<uuid>", "slug": "reanalysis", "title": "...", "summary": "...",
+    { "id": "<uuid>", "slug": "reanalysis", "title": "...", "node_type": "none", "summary": "...",
       "guidance": "plain text", "considerations": ["..."], "tags": ["..."],
       "references": [{ "title": "...", "url": "https://..." }] }
   ],
+  "node_types": [ { "key": "process", "label": "Process", "description": "..." } ],
   "relationship_types": [
     { "key": "uses_process", "label": "uses process", "description": "..." }
   ],

@@ -16,11 +16,20 @@ SCHEMA_VERSION = 1
 TOP_LEVEL_KEYS = (
     "schema_version",
     "fitness_nodes",
+    "node_types",
     "relationship_types",
     "edges",
     "datasets",
     "attachments",
 )
+
+# Collections that older files may omit; they are filled in on load.
+OPTIONAL_COLLECTIONS = ("node_types",)
+
+# Built-in node type used when a node has none assigned. It is never stored in
+# ``node_types`` and cannot be redefined or deleted.
+DEFAULT_NODE_TYPE = "none"
+DEFAULT_NODE_TYPE_LABEL = "None"
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -38,6 +47,7 @@ def empty_document():
     return {
         "schema_version": SCHEMA_VERSION,
         "fitness_nodes": [],
+        "node_types": [],
         "relationship_types": [],
         "edges": [],
         "datasets": [],
@@ -73,11 +83,17 @@ NODE_FIELDS = (
     ("id", "uuid", True),
     ("slug", "slug", True),
     ("title", "text", True),
+    ("node_type", "key", False),
     ("summary", "text", True),
     ("guidance", "text", True),
     ("considerations", "strlist", False),
     ("tags", "strlist", False),
     ("references", "references", False),
+)
+NTYPE_FIELDS = (
+    ("key", "key", True),
+    ("label", "text", True),
+    ("description", "text", False),
 )
 RTYPE_FIELDS = (
     ("key", "key", True),
@@ -109,6 +125,7 @@ ATTACHMENT_FIELDS = (
 
 COLLECTIONS = (
     ("fitness_nodes", "fitness node", NODE_FIELDS),
+    ("node_types", "node type", NTYPE_FIELDS),
     ("relationship_types", "relationship type", RTYPE_FIELDS),
     ("edges", "edge", EDGE_FIELDS),
     ("datasets", "dataset", DATASET_FIELDS),
@@ -116,7 +133,9 @@ COLLECTIONS = (
 )
 
 
-def _default(kind):
+def _default(kind, name=None):
+    if name == "node_type":
+        return DEFAULT_NODE_TYPE
     return [] if kind in ("strlist", "urllist", "references") else ""
 
 
@@ -203,7 +222,7 @@ def validate(doc):
         if key not in TOP_LEVEL_KEYS:
             errors.append(f"Unknown top-level key '{key}'.")
     for coll, singular, fields in COLLECTIONS:
-        items = doc.get(coll)
+        items = doc.get(coll, [] if coll in OPTIONAL_COLLECTIONS else None)
         if not isinstance(items, list):
             errors.append(f"'{coll}' must be a list.")
             continue
@@ -237,7 +256,14 @@ def _check_integrity(doc):
 
     nodes = unique("fitness_nodes", "id", "ID")
     unique("fitness_nodes", "slug", "slug")
+    ntypes = unique("node_types", "key", "node type key") if "node_types" in doc else {}
+    if DEFAULT_NODE_TYPE in ntypes:
+        errors.append(f"The node type key '{DEFAULT_NODE_TYPE}' is reserved for the built-in default.")
     rtypes = unique("relationship_types", "key", "relationship type key")
+    for n in doc["fitness_nodes"]:
+        nt = n.get("node_type", DEFAULT_NODE_TYPE)
+        if nt != DEFAULT_NODE_TYPE and nt not in ntypes:
+            errors.append(f"Fitness node '{n['slug']}': unknown node type '{nt}'.")
     unique("edges", "id", "ID")
     datasets = unique("datasets", "id", "ID")
     unique("datasets", "external_id", "dataset external identifier")
@@ -285,7 +311,7 @@ def _check_integrity(doc):
 def _normalize_item(item, fields):
     out = {}
     for name, kind, _ in fields:
-        value = item.get(name, _default(kind))
+        value = item.get(name, _default(kind, name))
         if kind == "references":
             value = [{"title": r["title"].strip(), "url": r["url"]} for r in value]
         elif kind in ("strlist", "urllist"):
@@ -307,6 +333,10 @@ def normalize(doc):
     return {
         "schema_version": SCHEMA_VERSION,
         "fitness_nodes": sorted(nodes, key=lambda n: (n["slug"], n["id"])),
+        "node_types": sorted(
+            (_normalize_item(t, NTYPE_FIELDS) for t in doc.get("node_types", [])),
+            key=lambda t: t["key"],
+        ),
         "relationship_types": sorted(
             (_normalize_item(r, RTYPE_FIELDS) for r in doc["relationship_types"]),
             key=lambda r: r["key"],

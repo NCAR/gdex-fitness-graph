@@ -5,6 +5,7 @@
       "id": "29185d5b-6ce4-494c-89db-fe2a44731874",
       "slug": "changing-observing-systems",
       "title": "Changing observing systems",
+      "node_type": "none",
       "summary": "The observations available to a product change over time, which can introduce artificial changes in the output.",
       "guidance": "Over a multi-decade record, instruments, satellites, reporting practices and coverage change. A product that assimilates these observations can respond to such changes, creating shifts or drifts that are not physical.\n\nThis matters most for long-term trend, variability and extremes analyses, and less for studies of well-observed individual events. Where possible, compare against independent records and look for discontinuities near known changes in the observing network.",
       "considerations": [
@@ -22,6 +23,7 @@
       "id": "2915046c-7b02-42b2-83a6-88c0839d9928",
       "slug": "data-assimilation",
       "title": "Data assimilation",
+      "node_type": "none",
       "summary": "Methods that combine observations with a model's short-range forecast to estimate the state of a system.",
       "guidance": "Data assimilation adjusts a model state toward observations, weighting each by its estimated uncertainty. Where observations are dense and well characterised, the result is strongly constrained by them; where observations are sparse, the result relies more on the model and its background error assumptions.\n\nThe choice of assimilation method, the observation error assumptions and any bias-correction procedures can all influence the output, so two products using similar observations may still differ.",
       "considerations": [
@@ -39,6 +41,7 @@
       "id": "37d6e09f-d4d2-450e-9ff1-36dfc918d03f",
       "slug": "ensemble-uncertainty",
       "title": "Ensemble uncertainty",
+      "node_type": "none",
       "summary": "Ensembles provide a spread of plausible states that can characterise some, but not all, sources of uncertainty.",
       "guidance": "An ensemble runs multiple realisations with perturbed inputs, model settings or both. The spread among members can convey part of the uncertainty, but it reflects only the sources of uncertainty that were represented and may under- or over-estimate total uncertainty.\n\nIt is usually more informative to analyse the full distribution of members than only the ensemble mean, and to check the documentation for how the members were generated.",
       "considerations": [
@@ -56,6 +59,7 @@
       "id": "1510dc94-f019-4df0-974e-fa0dc9c8f6d1",
       "slug": "gridded-precipitation",
       "title": "Gridded precipitation",
+      "node_type": "none",
       "summary": "Precipitation fields on a regular grid, derived from observations, models or a combination.",
       "guidance": "Precipitation is highly variable in space and time, so gridded estimates depend strongly on the method used to produce them: gauge analyses, satellite retrievals, model output or blends of these. Each approach has different strengths, and errors are often larger for intense, localised or frozen precipitation and in regions with few observations.\n\nConsider the intended use (for example, mean climate, drought, or extremes) and look for evaluation of the product for that use and region.",
       "considerations": [
@@ -73,6 +77,7 @@
       "id": "deb74360-df54-43a4-99eb-d7b02737fa36",
       "slug": "model-dependence",
       "title": "Model dependence",
+      "node_type": "none",
       "summary": "Some variables are mostly determined by the underlying model rather than directly constrained by observations.",
       "guidance": "In model-based products, variables that are not directly observed or only weakly constrained reflect the model's physics, parameterisations and biases. Results may therefore share systematic errors with other products built on similar models, and agreement between such products is not independent confirmation.\n\nWhen using a model-dependent variable, consider evaluation studies for that variable and, where feasible, comparison with independent observations.",
       "considerations": [
@@ -90,6 +95,7 @@
       "id": "cac6ce30-20e0-4ff6-b544-4b5952cdf6b9",
       "slug": "reanalysis",
       "title": "Reanalysis",
+      "node_type": "none",
       "summary": "Gridded estimates of the atmosphere (or other Earth-system components) produced by running a fixed model with data assimilation over a long period.",
       "guidance": "A reanalysis blends observations with a numerical model so that variables are available on a regular grid, including places and times without direct observations. This makes reanalyses convenient for many analyses, but the output is a model-informed estimate rather than a direct measurement.\n\nThe observations assimilated change over time, and variables the model generates without direct constraint (often including precipitation and surface fluxes) depend more heavily on model physics. Fitness therefore depends on the variable, region, period and use. Check whether apparent changes over time could reflect changes in the observing system before interpreting them as physical trends.",
       "considerations": [
@@ -114,6 +120,7 @@
       "id": "78618d52-486e-44b5-9205-41c338396813",
       "slug": "spatial-resolution",
       "title": "Spatial resolution",
+      "node_type": "none",
       "summary": "The grid spacing limits which spatial features a dataset can represent.",
       "guidance": "Features smaller than a few grid cells are not explicitly resolved, and values on a grid cell represent an area-average rather than a point. Comparing gridded values to point observations, or using coarse data to study small-scale or sharply varying phenomena (for example convection, coastlines or complex terrain), needs care.\n\nA fine grid does not by itself imply that small-scale features are accurate; the underlying model and observations also matter.",
       "considerations": [
@@ -131,6 +138,7 @@
       "id": "b6eebac1-6fc8-4b04-9f43-7ed3210861db",
       "slug": "temporal-resolution",
       "title": "Temporal resolution",
+      "node_type": "none",
       "summary": "The output interval and averaging period determine which time-scale phenomena can be studied.",
       "guidance": "Output may be instantaneous, or averaged or accumulated over an interval. Diurnal cycles, short-lived events and extremes can be misrepresented if the output interval is long compared with their duration, and averaged or accumulated variables must be interpreted according to their stated period.\n\nCheck whether a variable is instantaneous, an average or an accumulation, and the time convention (for example, interval start or end) before combining it with other data.",
       "considerations": [
@@ -148,6 +156,7 @@
       "id": "ffc4e0d6-10b4-4dcb-a9ca-bb4b921f94fd",
       "slug": "test",
       "title": "test",
+      "node_type": "none",
       "summary": "test",
       "guidance": "blah",
       "considerations": [
@@ -157,6 +166,7 @@
       "references": []
     }
   ],
+  "node_types": [],
   "relationship_types": [
     {
       "key": "affected_by",

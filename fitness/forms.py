@@ -33,6 +33,10 @@ class NodeForm(RevisionForm):
         help_text="Lowercase letters, digits and hyphens. Leave blank on creation to derive it from the title.",
     )
     title = forms.CharField(max_length=200)
+    node_type = forms.ChoiceField(
+        required=False, label="Node type",
+        help_text="Optional classification, e.g. a category or limitation. Manage types under Node types.",
+    )
     summary = forms.CharField(max_length=500, help_text="One or two sentences.")
     guidance = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 10}),
@@ -49,6 +53,19 @@ class NodeForm(RevisionForm):
         widget=forms.Textarea(attrs={"rows": 4}),
         help_text="One per line: Title | https://example.org/...",
     )
+
+    def __init__(self, *args, doc, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["node_type"].choices = [
+            (schema.DEFAULT_NODE_TYPE, schema.DEFAULT_NODE_TYPE_LABEL)
+        ] + [
+            (t["key"], t["label"])
+            for t in sorted(doc.get("node_types", []), key=lambda t: t["label"].lower())
+        ]
+        self.fields["node_type"].initial = schema.DEFAULT_NODE_TYPE
+
+    def clean_node_type(self):
+        return self.cleaned_data["node_type"] or schema.DEFAULT_NODE_TYPE
 
     def clean_slug(self):
         slug = self.cleaned_data["slug"].strip()
@@ -82,12 +99,38 @@ class NodeForm(RevisionForm):
         return {
             "slug": node["slug"],
             "title": node["title"],
+            "node_type": node["node_type"],
             "summary": node["summary"],
             "guidance": node["guidance"],
             "considerations": lines_to_text(node["considerations"]),
             "tags": ", ".join(node["tags"]),
             "references": references_to_text(node["references"]),
         }
+
+
+class NodeTypeForm(RevisionForm):
+    key = forms.CharField(
+        max_length=64,
+        help_text="Machine-readable, e.g. 'limitation'. Cannot be changed after creation. 'none' is reserved.",
+    )
+    label = forms.CharField(max_length=100, help_text="Shown in the UI, e.g. 'Limitation'.")
+    description = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="What kind of node this is. A type is a label only: it never implies applicability.",
+    )
+
+    def __init__(self, *args, editing=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if editing:
+            self.fields["key"].disabled = True
+
+    def clean_key(self):
+        key = self.cleaned_data["key"].strip()
+        if not schema.KEY_RE.match(key):
+            raise forms.ValidationError(
+                "Start with a lowercase letter; use only lowercase letters, digits and underscores."
+            )
+        return key
 
 
 class RelationshipTypeForm(RevisionForm):

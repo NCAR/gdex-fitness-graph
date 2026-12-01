@@ -181,6 +181,7 @@ def node_list(request):
     status = queries.node_status_map(snap.doc, dataset["id"] if dataset else None)
     attachments = queries.attachments_for_dataset(snap.doc, dataset["id"]) if dataset else {}
     q = request.GET.get("q", "").strip()
+    type_labels = queries.node_type_labels(snap.doc)
     rows = []
     for node in sorted(snap.doc["fitness_nodes"], key=lambda n: n["title"].lower()):
         if q and not _matches(node, q):
@@ -188,6 +189,7 @@ def node_list(request):
         rows.append(
             {
                 "node": node,
+                "type_label": type_labels[node["node_type"]],
                 "status": status[node["id"]],
                 "attachment": attachments.get(node["id"]),
                 "edge_count": len(queries.node_edges(snap.doc, node["id"])),
@@ -229,7 +231,8 @@ def node_detail(request, node_id):
     return render(
         request,
         "fitness/node_detail.html",
-        {"node": node, "edges": edges, "attachments": attachments, "blockers": ops.node_blockers(doc, node["id"])},
+        {"node": node, "node_type_label": queries.node_type_labels(doc)[node["node_type"]],
+         "edges": edges, "attachments": attachments, "blockers": ops.node_blockers(doc, node["id"])},
     )
 
 
@@ -238,7 +241,7 @@ def node_create(request):
     snap = get_store(request).read()
     return _form_page(
         request, snap,
-        lambda data, doc: forms.NodeForm(data, initial={"revision": snap.revision}),
+        lambda data, doc: forms.NodeForm(data, doc=doc, initial={"revision": snap.revision}),
         ops.create_node,
         title="New fitness node", back=_url("node_list"),
         on_success=lambda node_id: _url("node_detail", node_id),
@@ -253,7 +256,7 @@ def node_edit(request, node_id):
     return _form_page(
         request, snap,
         lambda data, doc: forms.NodeForm(
-            data, initial={**forms.NodeForm.initial_from(node), "revision": snap.revision}
+            data, doc=doc, initial={**forms.NodeForm.initial_from(node), "revision": snap.revision}
         ),
         lambda doc, d: ops.update_node(doc, node["id"], d),
         title=f"Edit “{node['title']}”", back=_url("node_detail", node["id"]),
@@ -273,6 +276,64 @@ def node_delete(request, node_id):
         mutate=lambda doc: ops.delete_node(doc, node["id"]),
         back=_url("node_detail", node["id"]), after=_url("node_list"),
         success_message="Fitness node deleted.",
+    )
+
+
+# -- node types --------------------------------------------------------------
+
+
+@storage_guard
+def ntype_list(request):
+    snap = get_store(request).read()
+    uses = {}
+    for n in snap.doc["fitness_nodes"]:
+        uses[n["node_type"]] = uses.get(n["node_type"], 0) + 1
+    rows = [{"ntype": t, "uses": uses.get(t["key"], 0)} for t in snap.doc["node_types"]]
+    return render(
+        request, "fitness/ntype_list.html",
+        {"rows": rows, "default_uses": uses.get(schema.DEFAULT_NODE_TYPE, 0),
+         "default_key": schema.DEFAULT_NODE_TYPE, "default_label": schema.DEFAULT_NODE_TYPE_LABEL},
+    )
+
+
+@storage_guard
+def ntype_create(request):
+    snap = get_store(request).read()
+    return _form_page(
+        request, snap,
+        lambda data, doc: forms.NodeTypeForm(data, initial={"revision": snap.revision}),
+        ops.create_ntype,
+        title="New node type", back=_url("ntype_list"),
+        on_success=lambda _r: _url("ntype_list"), success_message="Node type created.",
+    )
+
+
+@storage_guard
+def ntype_edit(request, key):
+    snap = get_store(request).read()
+    ntype = _get(snap.doc["node_types"], "key", key)
+    return _form_page(
+        request, snap,
+        lambda data, doc: forms.NodeTypeForm(
+            data, editing=True, initial={**ntype, "revision": snap.revision}
+        ),
+        lambda doc, d: ops.update_ntype(doc, key, d),
+        title=f"Edit node type “{ntype['label']}”", back=_url("ntype_list"),
+        on_success=lambda _r: _url("ntype_list"), success_message="Node type updated.",
+        delete_url=_url("ntype_delete", key),
+    )
+
+
+@storage_guard
+def ntype_delete(request, key):
+    snap = get_store(request).read()
+    ntype = _get(snap.doc["node_types"], "key", key)
+    return _delete_page(
+        request, snap, subject=f"node type “{ntype['label']}”",
+        blockers=ops.ntype_blockers(snap.doc, key),
+        mutate=lambda doc: ops.delete_ntype(doc, key),
+        back=_url("ntype_list"), after=_url("ntype_list"),
+        success_message="Node type deleted.",
     )
 
 

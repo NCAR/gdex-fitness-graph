@@ -9,7 +9,7 @@
     <a class="btn danger" href="{% url 'node_delete' node.id %}">Delete…</a>
   </div>
 </div>
-<p><code>{{ node.slug }}</code> {% for t in node.tags %}<span class="tag">{{ t }}</span> {% endfor %}</p>
+<p><code>{{ node.slug }}</code>{% if node.node_type != "none" %} <span class="tag">type: {{ node_type_label }}</span>{% endif %} {% for t in node.tags %}<span class="tag">{{ t }}</span> {% endfor %}</p>
 <p class="lead">{{ node.summary }}</p>
 <h2>Fitness guidance</h2>
 <div class="prose">{{ node.guidance|linebreaks }}</div>

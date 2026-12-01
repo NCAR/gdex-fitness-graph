@@ -305,3 +305,24 @@ class ImportStoreTests(TempGraphCase):
         for bad in ("../../etc/passwd", "x" * 64, "", None):
             with self.assertRaises(StorageError):
                 self.store.load_staged(bad)
+
+
+class NodeTypeSchemaTests(TempGraphCase):
+    def test_legacy_file_without_node_types_loads_with_default(self):
+        raw = self.raw()
+        raw.pop("node_types")
+        for n in raw["fitness_nodes"]:
+            n.pop("node_type")
+        doc = schema.load_document(raw)
+        self.assertEqual(doc["node_types"], [])
+        self.assertTrue(all(n["node_type"] == "none" for n in doc["fitness_nodes"]))
+
+    def test_unknown_or_reserved_type_invalid(self):
+        raw = self.raw()
+        raw["fitness_nodes"][0]["node_type"] = "ghost"
+        with self.assertRaises(schema.SchemaError):
+            schema.load_document(raw)
+        raw = self.raw()
+        raw["node_types"] = [{"key": "none", "label": "x", "description": ""}]
+        with self.assertRaises(schema.SchemaError):
+            schema.load_document(raw)

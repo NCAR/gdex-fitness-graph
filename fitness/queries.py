@@ -6,11 +6,20 @@ purely informational hint: the node shares an edge with an attached node.
 """
 from collections import deque
 
+from .schema import DEFAULT_NODE_TYPE, DEFAULT_NODE_TYPE_LABEL
+
 ATTACHED, CONNECTED, OTHER = "attached", "connected", "other"
 
 
 def by_id(doc, coll, field="id"):
     return {item[field]: item for item in doc[coll]}
+
+
+def node_type_labels(doc):
+    """Map node type key -> label, including the built-in default."""
+    labels = {DEFAULT_NODE_TYPE: DEFAULT_NODE_TYPE_LABEL}
+    labels.update({t["key"]: t["label"] for t in doc["node_types"]})
+    return labels
 
 
 def node_edges(doc, node_id):
@@ -101,6 +110,7 @@ def graph_payload(doc, dataset_id, urls):
     status = node_status_map(doc, dataset_id)
     attachments = attachments_for_dataset(doc, dataset_id) if dataset_id else {}
     rtypes = by_id(doc, "relationship_types", "key")
+    type_labels = node_type_labels(doc)
     nodes = []
     for n in doc["fitness_nodes"]:
         att = attachments.get(n["id"])
@@ -109,6 +119,8 @@ def graph_payload(doc, dataset_id, urls):
                 "id": n["id"],
                 "slug": n["slug"],
                 "title": n["title"],
+                "node_type": n["node_type"],
+                "node_type_label": type_labels[n["node_type"]],
                 "summary": n["summary"],
                 "guidance": n["guidance"],
                 "considerations": n["considerations"],
