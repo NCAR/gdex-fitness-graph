@@ -1,0 +1,20 @@
+{% extends "fitness/base.html" %}
+{% block title %}Node types{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Node types</h1>
+  <a class="btn primary" href="{% url 'ntype_create' %}">New node type</a>
+</div>
+<p class="hint">A node type is a label for organizing nodes. It never implies applicability or inheritance. Keys are fixed once created.</p>
+<table class="data">
+  <thead><tr><th>Label</th><th>Key</th><th>Description</th><th>Nodes</th><th></th></tr></thead>
+  <tbody>
+  <tr><td>{{ default_label }}</td><td><code>{{ default_key }}</code></td><td>Built-in default for nodes without a type.</td><td>{{ default_uses }}</td><td></td></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ntype.label }}</td><td><code>{{ r.ntype.key }}</code></td><td>{{ r.ntype.description }}</td><td>{{ r.uses }}</td>
+  <td><a href="{% url 'ntype_edit' r.ntype.key %}">Edit</a> · <a href="{% url 'ntype_delete' r.ntype.key %}">Delete…</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if not rows %}<p class="empty">No custom node types yet. <a href="{% url 'ntype_create' %}">Create one</a> to classify nodes.</p>{% endif %}
+{% endblock %}
